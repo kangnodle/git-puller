@@ -44,6 +44,7 @@ reason Submodule        = "submodule"
 outcome :: Bool -> Outcome -> String
 outcome verbose result = case status result of
   Updated -> "updated " <> location
+  UpToDate -> "up-to-date " <> location
   Planned -> "planned " <> location
   Skipped why -> "skipped " <> location <> " " <> reason why
   Failed diagnostic -> "failed " <> location <> " " <> (if verbose then quoted diagnostic else diagnostic)
@@ -54,6 +55,8 @@ summary :: [Outcome] -> String
 summary outcomes =
   "Summary updated="
     <> show (updated counts)
+    <> " up-to-date="
+    <> show (upToDate counts)
     <> " planned="
     <> show (planned counts)
     <> " skipped="
@@ -65,7 +68,8 @@ summary outcomes =
 
 summaryTable :: Bool -> [Outcome] -> String
 summaryTable colors outcomes =
-  intercalate "\n"
+  intercalate
+    "\n"
     ( [border '┌' '┬' '┐', row id "Status" "Count", separator]
         <> map renderCount statuses
         <> [separator, row id "Total" totalText, border '└' '┴' '┘']
@@ -74,33 +78,51 @@ summaryTable colors outcomes =
     counts = summarize outcomes
     statuses =
       [ ("Updated", 92, updated counts)
+      , ("Up-to-date", 96, upToDate counts)
       , ("Planned", 94, planned counts)
       , ("Skipped", 93, skipped counts)
       , ("Failed", 91, failed counts)
       ]
-    totalText = show (updated counts + planned counts + skipped counts + failed counts)
-    statusWidth = length "Updated"
+    totalText =
+      show (updated counts + upToDate counts + planned counts + skipped counts + failed counts)
+    statusWidth = length "Up-to-date"
     countWidth = max (length "Count") (length totalText)
     border left middle right =
-      [left] <> replicate (statusWidth + 2) '─' <> [middle]
-        <> replicate (countWidth + 2) '─' <> [right]
+      [left]
+        <> replicate (statusWidth + 2) '─'
+        <> [middle]
+        <> replicate (countWidth + 2) '─'
+        <> [right]
     separator = border '├' '┼' '┤'
     row style label value =
-      "│ " <> style (label <> replicate (statusWidth - length label) ' ')
-        <> " │ " <> replicate (countWidth - length value) ' ' <> value <> " │"
+      "│ "
+        <> style (label <> replicate (statusWidth - length label) ' ')
+        <> " │ "
+        <> replicate (countWidth - length value) ' '
+        <> value
+        <> " │"
     renderCount (label, color, count) = row (colorize colors color) label (show count)
 
 progress :: Int -> Int -> String
 progress completed total =
-  "[" <> replicate filled '#' <> replicate (barWidth - filled) '-' <> "] "
+  "["
+    <> replicate filled '#'
+    <> replicate (barWidth - filled) '-'
+    <> "] "
     <> processed completed total
   where
     filled = progressUnits barWidth completed total
 
 progressBar :: Bool -> Int -> Int -> String
 progressBar colors completed total =
-  "[" <> colorize colors 96 (replicate filled '█') <> replicate (barWidth - filled) '░' <> "] "
-    <> processed completed total <> " · " <> show (progressUnits 100 completed total) <> "%"
+  "["
+    <> colorize colors 96 (replicate filled '█')
+    <> replicate (barWidth - filled) '░'
+    <> "] "
+    <> processed completed total
+    <> " · "
+    <> show (progressUnits 100 completed total)
+    <> "%"
   where
     filled = progressUnits barWidth completed total
 

@@ -12,11 +12,11 @@ module GitPuller.Application.Program
 import Control.Monad (ap, liftM, (>=>))
 import GitPuller.Application.Event (Event)
 import GitPuller.Domain.Discovery (Entry)
-import GitPuller.Domain.Repository (Inspection)
+import GitPuller.Domain.Repository (Inspection, PullResult)
 
 data Request reply where ListDirectory :: FilePath -> Request (Either String [Entry])
                          InspectRepository :: FilePath -> Request (Either String Inspection)
-                         Pull :: FilePath -> Request (Either String ())
+                         Pull :: FilePath -> Request (Either String PullResult)
                          Report :: Event -> Request ()
 
 deriving instance Eq (Request reply)

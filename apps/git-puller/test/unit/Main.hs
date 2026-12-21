@@ -68,6 +68,7 @@ renderSpec = describe "Render" $ do
       `shouldBe` "\"\\x1B;\\x7F;\\x9F;\\x2028;\\x2029;\""
   it "renders each outcome status" $ do
     Render.outcome False (Outcome "a" Updated) `shouldBe` "updated \"a\""
+    Render.outcome False (Outcome "a" UpToDate) `shouldBe` "up-to-date \"a\""
     Render.outcome False (Outcome "a" Planned) `shouldBe` "planned \"a\""
     Render.outcome False (Outcome "a" (Skipped DetachedHead))
       `shouldBe` "skipped \"a\" detached-head"
@@ -76,8 +77,13 @@ renderSpec = describe "Render" $ do
     Render.outcome True (Outcome "a" (Failed "line\n")) `shouldBe` "failed \"a\" \"line\\n\""
   it "summarizes outcome counts" $
     Render.summary
-      [Outcome "a" Updated, Outcome "b" (Failed "x"), Outcome "c" (Skipped Dirty)]
-      `shouldBe` "Summary updated=1 planned=0 skipped=1 failed=1"
+      [ Outcome "a" Updated
+      , Outcome "b" (Failed "x")
+      , Outcome "c" (Skipped Dirty)
+      , Outcome "d" UpToDate
+      , Outcome "e" UpToDate
+      ]
+      `shouldBe` "Summary updated=1 up-to-date=2 planned=0 skipped=1 failed=1"
   it "draws a proportional progress bar" $ do
     Render.progress 0 0 `shouldBe` "[####################] 0/0 processed"
     Render.progress 1 4 `shouldBe` "[#####---------------] 1/4 processed"

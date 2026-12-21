@@ -5,6 +5,7 @@ module GitPuller.Domain.Repository
   , SkipReason (..)
   , Eligibility (..)
   , Inspection (..)
+  , PullResult (..)
   , classify
   ) where
 
@@ -31,6 +32,9 @@ data Eligibility = Eligible
 
 data Inspection = Standalone FilePath State
                 | Nested
+  deriving (Eq, Show)
+
+data PullResult = Advanced | Unchanged
   deriving (Eq, Show)
 
 classify :: State -> Eligibility

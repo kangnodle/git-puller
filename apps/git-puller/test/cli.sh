@@ -98,11 +98,12 @@ if { [ "$platform" = Linux ] || [ "$platform" = Darwin ]; } && command -v script
     grep -Fq $'\033[96m█' "$root/terminal"
     grep -Fq $'\033[96m████\033[0m░░░░░░░░░░░░░░░░] 1/5 processed · 20%' "$root/terminal"
     grep -Fq '5/5 processed · 100%' "$root/terminal"
-    grep -Fq $'\033[92mUpdated\033[0m │     0' "$root/terminal"
-    grep -Fq $'\033[94mPlanned\033[0m │     2' "$root/terminal"
-    grep -Fq $'\033[93mSkipped\033[0m │     3' "$root/terminal"
-    grep -Fq $'\033[91mFailed \033[0m │     0' "$root/terminal"
-    grep -Fq 'Total   │     5' "$root/terminal"
+    grep -Fq $'\033[92mUpdated   \033[0m │     0' "$root/terminal"
+    grep -Fq $'\033[96mUp-to-date\033[0m │     0' "$root/terminal"
+    grep -Fq $'\033[94mPlanned   \033[0m │     2' "$root/terminal"
+    grep -Fq $'\033[93mSkipped   \033[0m │     3' "$root/terminal"
+    grep -Fq $'\033[91mFailed    \033[0m │     0' "$root/terminal"
+    grep -Fq 'Total      │     5' "$root/terminal"
     if grep -Fq 'Inspecting ' "$root/terminal"; then
         exit 1
     fi
@@ -110,7 +111,7 @@ if { [ "$platform" = Linux ] || [ "$platform" = Darwin ]; } && command -v script
     TERM=xterm NO_COLOR=1 run_terminal "$cli" --dry-run "$root/empty" >"$root/no-color-terminal"
     grep -Fq '0/0 processed · 100%' "$root/no-color-terminal"
     grep -Fq 'No Git worktrees found.' "$root/no-color-terminal"
-    grep -Fq 'Total   │     0' "$root/no-color-terminal"
+    grep -Fq 'Total      │     0' "$root/no-color-terminal"
     if grep -Eq $'\033\\[[0-9;]*m' "$root/no-color-terminal"; then
         exit 1
     fi
@@ -118,18 +119,18 @@ if { [ "$platform" = Linux ] || [ "$platform" = Darwin ]; } && command -v script
     TERM=xterm run_terminal sh -c 'exec "$1" --dry-run "$2" >"$3"' sh \
         "$cli" "$root/projects" "$root/redirected-output" >"$root/progress-only"
     grep -Fq $'\033[96m█' "$root/progress-only"
-    grep -Fxq 'Summary updated=0 planned=2 skipped=3 failed=0' "$root/redirected-output"
+    grep -Fxq 'Summary updated=0 up-to-date=0 planned=2 skipped=3 failed=0' "$root/redirected-output"
     if LC_ALL=C grep -q "$(printf '\033')" "$root/redirected-output"; then
         exit 1
     fi
 
     TERM=xterm run_terminal sh -c 'exec "$1" --dry-run "$2" 2>"$3"' sh \
         "$cli" "$root/projects" "$root/redirected-error" >"$root/summary-only"
-    grep -Fq $'\033[94mPlanned\033[0m │     2' "$root/summary-only"
+    grep -Fq $'\033[94mPlanned   \033[0m │     2' "$root/summary-only"
     test ! -s "$root/redirected-error"
 
     TERM=dumb run_terminal "$cli" --dry-run "$root/projects" >"$root/dumb-terminal"
-    grep -Fq 'Summary updated=0 planned=2 skipped=3 failed=0' "$root/dumb-terminal"
+    grep -Fq 'Summary updated=0 up-to-date=0 planned=2 skipped=3 failed=0' "$root/dumb-terminal"
     if LC_ALL=C grep -q "$(printf '\033')" "$root/dumb-terminal"; then
         exit 1
     fi
@@ -140,7 +141,7 @@ grep -Fxq 'Scanning: 5 repositories found' "$root/error"
 grep -Fxq '[####################] 5/5 processed' "$root/error"
 grep -Fq 'Inspecting ' "$root/error"
 grep -Fq 'planned ' "$root/error"
-test "$(head -n 1 "$root/output")" = 'Summary updated=0 planned=2 skipped=3 failed=0'
+test "$(head -n 1 "$root/output")" = 'Summary updated=0 up-to-date=0 planned=2 skipped=3 failed=0'
 if LC_ALL=C grep -q "$(printf '\033')" "$root/error"; then
     exit 1
 fi
@@ -156,6 +157,7 @@ fi
 mkdir "$root/projects/blocked"
 chmod 000 "$root/projects/blocked"
 expect_exit 1 "$cli" --verbose "$root/projects"
+cp "$root/output" "$root/batch-output"
 grep -Fq 'Pulling ' "$root/error"
 grep -q 'updated=1' "$root/output"
 grep -q 'skipped=3' "$root/output"
@@ -167,9 +169,13 @@ grep -q 'fast-forward' "$root/error"
 test "$(git -C "$root/projects/z clean" rev-parse HEAD)" = "$new_head"
 test "$(git -C "$root/projects/a-diverged" rev-parse HEAD)" = "$diverged_head"
 test "$(git -C "$root/projects/dirty" rev-parse HEAD)" = "$old_head"
+expect_exit 0 env TERM=dumb "$cli" "$root/projects/z clean"
+grep -Eq '^up-to-date ".*/z clean"$' "$root/output"
+grep -Fxq 'Summary updated=0 up-to-date=1 planned=0 skipped=0 failed=0' "$root/output"
+test "$(git -C "$root/projects/z clean" rev-parse HEAD)" = "$new_head"
 
 if [ -n "${REFERENCE_GIT_PULLER:-}" ]; then
-    cp "$root/output" "$root/candidate-output"
+    cp "$root/batch-output" "$root/candidate-output"
     expect_exit 1 "$REFERENCE_GIT_PULLER" --verbose "$root/reference-projects"
     diff -u "$root/output" "$root/candidate-output"
     for name in a-diverged 'z clean' dirty detached untracked; do
@@ -199,7 +205,7 @@ git init -q -b main "$root/empty/"$'with\nnewline\a\033'
 mkdir -p "$root/empty/broken/.git"
 trace="$root/git-trace"
 expect_exit 1 env GIT_TRACE="$trace" GIT_DIR="$root/remote" GIT_WORK_TREE="$root" "$cli" --dry-run "$root/empty"
-grep -Fq 'Summary updated=0 planned=0 skipped=5 failed=1' "$root/output"
+grep -Fq 'Summary updated=0 up-to-date=0 planned=0 skipped=5 failed=1' "$root/output"
 if grep -Fq '한글/' "$root/output"; then
     exit 1
 fi

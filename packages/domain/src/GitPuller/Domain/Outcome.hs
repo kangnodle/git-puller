@@ -9,6 +9,7 @@ module GitPuller.Domain.Outcome
 import GitPuller.Domain.Repository (SkipReason)
 
 data Status = Updated
+            | UpToDate
             | Planned
             | Skipped SkipReason
             | Failed String
@@ -21,18 +22,20 @@ data Outcome = Outcome
   deriving (Eq, Show)
 
 data Summary = Summary
-  { updated :: Int
-  , planned :: Int
-  , skipped :: Int
-  , failed  :: Int
+  { updated  :: Int
+  , upToDate :: Int
+  , planned  :: Int
+  , skipped  :: Int
+  , failed   :: Int
   }
   deriving (Eq, Show)
 
 summarize :: [Outcome] -> Summary
-summarize = foldl' count (Summary 0 0 0 0)
+summarize = foldl' count (Summary 0 0 0 0 0)
   where
     count summary outcome = case status outcome of
       Updated   -> summary {updated = updated summary + 1}
+      UpToDate  -> summary {upToDate = upToDate summary + 1}
       Planned   -> summary {planned = planned summary + 1}
       Skipped _ -> summary {skipped = skipped summary + 1}
       Failed _  -> summary {failed = failed summary + 1}

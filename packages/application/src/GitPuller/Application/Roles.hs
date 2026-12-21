@@ -12,13 +12,13 @@ module GitPuller.Application.Roles
 import GitPuller.Application.Event (Event)
 import GitPuller.Application.Program (Request (..))
 import GitPuller.Domain.Discovery (Entry)
-import GitPuller.Domain.Repository (Inspection)
+import GitPuller.Domain.Repository (Inspection, PullResult)
 
 newtype Surveyor effect = Surveyor { listDirectory :: FilePath -> effect (Either String [Entry]) }
 
 newtype Inspector effect = Inspector { inspectRepository :: FilePath -> effect (Either String Inspection) }
 
-newtype Updater effect = Updater { pull :: FilePath -> effect (Either String ()) }
+newtype Updater effect = Updater { pull :: FilePath -> effect (Either String PullResult) }
 
 newtype Observer effect = Observer { notify :: Event -> effect () }
 

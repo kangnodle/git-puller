@@ -16,6 +16,7 @@ import GitPuller.Domain.Outcome (Outcome (..), Status (..))
 import GitPuller.Domain.Repository
   ( Eligibility (..)
   , Inspection (..)
+  , PullResult (..)
   , SkipReason (Submodule)
   , classify
   )
@@ -57,5 +58,8 @@ worktreeToPull (PullPending worktree _) = worktree
 commonDirectory :: PullPending -> FilePath
 commonDirectory (PullPending _ shared) = shared
 
-afterPull :: PullPending -> Either String () -> Outcome
-afterPull pending result = Outcome (worktreeToPull pending) (either Failed (const Updated) result)
+afterPull :: PullPending -> Either String PullResult -> Outcome
+afterPull pending result = Outcome (worktreeToPull pending) (either Failed pulled result)
+  where
+    pulled Advanced  = Updated
+    pulled Unchanged = UpToDate

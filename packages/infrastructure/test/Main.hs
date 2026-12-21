@@ -30,6 +30,7 @@ import GitPuller.Domain.Repository
   ( Branch (..)
   , Inspection (..)
   , Operation (..)
+  , PullResult (..)
   , State (State)
   )
 import GitPuller.Domain.Update (Mode (..))
@@ -68,7 +69,7 @@ recorded history = reverse <$> readIORef history
 cast
   :: (FilePath -> IO (Either String [Entry]))
   -> (FilePath -> IO (Either String Inspection))
-  -> (FilePath -> IO (Either String ()))
+  -> (FilePath -> IO (Either String PullResult))
   -> (Event -> IO ())
   -> Cast IO
 cast list inspect update observe =
@@ -99,7 +100,7 @@ batchRunnerSpec = describe "BatchRunner.run" $ do
           cast
             (pure . listing)
             (\location -> Right clean <$ record inspected location)
-            (\location -> Right () <$ record pulled location)
+            (\location -> Right Advanced <$ record pulled location)
             (record events)
         planned = Outcome "/" Planned
     BatchRunner.run ports 1 (UpdateWorktrees.start DryRun "/") `shouldReturn` [planned]
@@ -121,7 +122,7 @@ batchRunnerSpec = describe "BatchRunner.run" $ do
           cast
             (pure . Right . listing)
             (const (pure (Right clean)))
-            ( \location -> (if location == "/a" then Left "failed" else Right ()) <$ record pulled location
+            ( \location -> (if location == "/a" then Left "failed" else Right Advanced) <$ record pulled location
             )
             (const (pure ()))
     BatchRunner.run ports 1 (UpdateWorktrees.start Apply "/")
@@ -153,7 +154,7 @@ batchRunnerSpec = describe "BatchRunner.run" $ do
             ( \location -> do
                 enter (commonDirectory location)
                 leave (commonDirectory location)
-                pure (if location == "/c" then Left "failed" else Right ())
+                pure (if location == "/c" then Left "failed" else Right Advanced)
             )
             (const (pure ()))
     BatchRunner.run ports 4 (UpdateWorktrees.start Apply "/")
@@ -168,7 +169,7 @@ batchRunnerSpec = describe "BatchRunner.run" $ do
           cast
             (const (pure (Right [])))
             (const (pure (Right clean)))
-            (const (pure (Right ())))
+            (const (pure (Right Advanced)))
             (const (pure ()))
         nested = exclusively "/shared" $ concurrently [exclusively "/shared" (pure ()), pure ()]
     timeout 1000000 (BatchRunner.run ports 2 nested)

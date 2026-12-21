@@ -23,6 +23,7 @@ import GitPuller.Domain.Repository
   ( Branch (..)
   , Inspection (..)
   , Operation (..)
+  , PullResult (..)
   , SkipReason (..)
   , State (..)
   )
@@ -53,7 +54,7 @@ reply (ListDirectory directory) = Right [Entry (directory </> ".git") Regular]
 reply (InspectRepository "/root/dirty") = Right (Standalone "/root/dirty/.git" clean {dirty = True})
 reply (InspectRepository _) = Right (Standalone commonDirectory clean)
 reply (Pull "/root/linked") = Left "diverged"
-reply (Pull _) = Right ()
+reply (Pull _) = Right Advanced
 reply (Report _) = ()
 
 execute :: Program result -> Writer [Step] result

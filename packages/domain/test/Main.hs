@@ -19,6 +19,7 @@ import GitPuller.Domain.Repository
   , Eligibility (..)
   , Inspection (..)
   , Operation (..)
+  , PullResult (..)
   , SkipReason (..)
   , State (..)
   , classify
@@ -59,15 +60,20 @@ outcomeSpec = describe "Outcome" $ do
   let outcomes = [Outcome "a" Planned, Outcome "b" (Failed "error")]
   it "counts outcomes by status" $
     Outcome.summarize outcomes
-      `shouldBe` Summary {updated = 0, planned = 1, skipped = 0, failed = 1}
+      `shouldBe` Summary {updated = 0, upToDate = 0, planned = 1, skipped = 0, failed = 1}
   it "counts every status" $
-    Outcome.summarize [Outcome "a" Updated, Outcome "b" (Skipped Dirty), Outcome "c" Updated]
-      `shouldBe` Summary {updated = 2, planned = 0, skipped = 1, failed = 0}
+    Outcome.summarize
+      [ Outcome "a" Updated
+      , Outcome "b" (Skipped Dirty)
+      , Outcome "c" Updated
+      , Outcome "d" UpToDate
+      ]
+      `shouldBe` Summary {updated = 2, upToDate = 1, planned = 0, skipped = 1, failed = 0}
   it "identifies a batch with a failed outcome" $
     Outcome.hasFailures outcomes `shouldBe` True
   it "accepts a batch without failures" $ do
     Outcome.hasFailures [] `shouldBe` False
-    Outcome.hasFailures [Outcome "a" (Skipped Dirty)] `shouldBe` False
+    Outcome.hasFailures [Outcome "a" (Skipped Dirty), Outcome "b" UpToDate] `shouldBe` False
 
 updateSpec :: Spec
 updateSpec = describe "Update" $ do
@@ -102,8 +108,10 @@ updateSpec = describe "Update" $ do
     it "fails when inspection fails" $
       inspect mode (Left "inspection failed")
         `shouldBe` Settled (Outcome "/a" (Failed "inspection failed"))
-  it "marks a successful pull as updated at the worktree path" $
-    pulled (Right ()) `shouldBe` Just (Outcome "/a" Updated)
+  it "marks a pull that advanced the worktree as updated at its path" $
+    pulled (Right Advanced) `shouldBe` Just (Outcome "/a" Updated)
+  it "marks a pull that changed nothing as up to date at the worktree path" $
+    pulled (Right Unchanged) `shouldBe` Just (Outcome "/a" UpToDate)
   it "marks a failed pull as failed at the worktree path" $
     pulled (Left "pull failed") `shouldBe` Just (Outcome "/a" (Failed "pull failed"))
 

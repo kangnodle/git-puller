@@ -13,6 +13,7 @@ import GitPuller.Domain.Repository
   ( Branch (..)
   , Inspection (..)
   , Operation (..)
+  , PullResult (..)
   , State (..)
   )
 import GitPuller.Infrastructure.Failure qualified as Failure
@@ -154,8 +155,13 @@ inspectRepository worktree = runExceptT $ do
       Standalone shared <$> inspectState worktree (gitDirectory layout)
     else pure Nested
 
-pull :: FilePath -> IO (Either String ())
-pull worktree =
-  runExceptT . void $
-    runIn worktree ["pull", "--ff-only", "--no-rebase", "--no-recurse-submodules"]
-      >>= successful
+headCommit :: FilePath -> Git String
+headCommit worktree = readIn worktree ["rev-parse", "--verify", "HEAD"]
+
+-- | Compare HEAD around the pull, since Git also exits successfully when there is nothing to pull.
+pull :: FilePath -> IO (Either String PullResult)
+pull worktree = runExceptT $ do
+  before <- headCommit worktree
+  void (readIn worktree ["pull", "--ff-only", "--no-rebase", "--no-recurse-submodules"])
+  after <- headCommit worktree
+  pure (if before == after then Unchanged else Advanced)
