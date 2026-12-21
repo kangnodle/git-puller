@@ -3,7 +3,7 @@ name: git-puller-infrastructure
 version: 0.2.0
 synopsis: Git, filesystem, process and terminal adapters for git-puller
 maintainer: mingyuchoo
-license: LicenseRef-Proprietary
+license: BSD-3-Clause
 license-file: LICENSE
 build-type: Simple
 

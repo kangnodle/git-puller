@@ -2,7 +2,7 @@ Name: git-puller
 Version: %{release_version}
 Release: 1
 Summary: Batch Git pull CLI
-License: LicenseRef-Proprietary
+License: BSD-3-Clause
 Source0: LICENSE
 Requires: git
 

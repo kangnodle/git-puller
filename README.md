@@ -245,4 +245,4 @@ git-puller --dry-run C:\Users\user\projects
 
 ## 라이선스
 
-Git Puller는 kangnodle의 독점 소프트웨어입니다. 사용 및 배포 조건은 [LICENSE](LICENSE)를 따릅니다.
+Git Puller는 BSD 3-Clause 라이선스로 배포됩니다. 자세한 조건은 [LICENSE](LICENSE)를 참고하세요.
