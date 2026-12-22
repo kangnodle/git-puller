@@ -44,8 +44,8 @@ reason Submodule        = "submodule"
 outcome :: Bool -> Outcome -> String
 outcome verbose result = case status result of
   Updated -> "updated " <> location
-  UpToDate -> "up-to-date " <> location
-  Planned -> "planned " <> location
+  Unchanged -> "unchanged " <> location
+  WouldPull -> "would-pull " <> location
   Skipped why -> "skipped " <> location <> " " <> reason why
   Failed diagnostic -> "failed " <> location <> " " <> (if verbose then quoted diagnostic else diagnostic)
   where
@@ -55,10 +55,10 @@ summary :: [Outcome] -> String
 summary outcomes =
   "Summary updated="
     <> show (updated counts)
-    <> " up-to-date="
-    <> show (upToDate counts)
-    <> " planned="
-    <> show (planned counts)
+    <> " unchanged="
+    <> show (unchanged counts)
+    <> " would-pull="
+    <> show (wouldPull counts)
     <> " skipped="
     <> show (skipped counts)
     <> " failed="
@@ -78,14 +78,15 @@ summaryTable colors outcomes =
     counts = summarize outcomes
     statuses =
       [ ("Updated", 92, updated counts)
-      , ("Up-to-date", 96, upToDate counts)
-      , ("Planned", 94, planned counts)
+      , ("Unchanged", 96, unchanged counts)
+      , ("Would-pull", 94, wouldPull counts)
       , ("Skipped", 93, skipped counts)
       , ("Failed", 91, failed counts)
       ]
     totalText =
-      show (updated counts + upToDate counts + planned counts + skipped counts + failed counts)
-    statusWidth = length "Up-to-date"
+      show
+        (updated counts + unchanged counts + wouldPull counts + skipped counts + failed counts)
+    statusWidth = length "Would-pull"
     countWidth = max (length "Count") (length totalText)
     border left middle right =
       [left]

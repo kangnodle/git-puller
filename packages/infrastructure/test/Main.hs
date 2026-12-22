@@ -102,8 +102,8 @@ batchRunnerSpec = describe "BatchRunner.run" $ do
             (\location -> Right clean <$ record inspected location)
             (\location -> Right Advanced <$ record pulled location)
             (record events)
-        planned = Outcome "/" Planned
-    BatchRunner.run ports 1 (UpdateWorktrees.start DryRun "/") `shouldReturn` [planned]
+        wouldPull = Outcome "/" WouldPull
+    BatchRunner.run ports 1 (UpdateWorktrees.start DryRun "/") `shouldReturn` [wouldPull]
     recorded inspected `shouldReturn` ["/"]
     recorded pulled `shouldReturn` []
     recorded events
@@ -111,7 +111,7 @@ batchRunnerSpec = describe "BatchRunner.run" $ do
                      , Discovered
                      , Processing 1
                      , Inspecting "/"
-                     , Processed planned
+                     , Processed wouldPull
                      ]
   it "pulls eligible worktrees in path order and keeps going after a failure" $ do
     pulled <- newIORef []

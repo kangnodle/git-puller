@@ -164,4 +164,4 @@ pull worktree = runExceptT $ do
   before <- headCommit worktree
   void (readIn worktree ["pull", "--ff-only", "--no-rebase", "--no-recurse-submodules"])
   after <- headCommit worktree
-  pure (if before == after then Unchanged else Advanced)
+  pure (if before == after then Unmoved else Advanced)

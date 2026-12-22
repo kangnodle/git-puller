@@ -34,7 +34,7 @@ git-puller --help
 
 | 옵션 | 설명 | 기본값 |
 | --- | --- | --- |
-| `--dry-run` | 원격 fetch/pull 없이 로컬 상태만 검사하고 갱신 대상을 `planned`로 표시 | 미사용 |
+| `--dry-run` | 원격 fetch/pull 없이 로컬 상태만 검사하고 갱신 대상을 `would-pull`로 표시 | 미사용 |
 | `--verbose` | 검사·pull·결과 로그와 진행 상황을 `stderr`로 실시간 출력 (`stdout`에는 요약만 출력) | 미사용 |
 | `--jobs <count>` | 동시에 처리할 최대 작업 수 (양의 정수) | `16` |
 | `--` | 옵션 구문 분석 종료 (`-`로 시작하는 경로 전달 시 사용) | - |
@@ -68,11 +68,11 @@ git-puller -- -projects
 
 ```text
 updated "/home/user/projects/app"
-up-to-date "/home/user/projects/current"
-planned "/home/user/projects/lib"
+unchanged "/home/user/projects/current"
+would-pull "/home/user/projects/lib"
 skipped "/home/user/projects/draft" dirty
 failed "/home/user/projects/diverged" fatal: Not possible to fast-forward, aborting.
-Summary updated=1 up-to-date=1 planned=1 skipped=1 failed=1
+Summary updated=1 unchanged=1 would-pull=1 skipped=1 failed=1
 ```
 
 ANSI를 지원하는 터미널에 `stderr`가 연결되어 있으면 탐색 중에는 발견 수를, 처리 중에는 색상 막대와 완료 건수 및 백분율을 표시합니다. `NO_COLOR=1`을 설정하면 막대와 표를 색상 없이 표시합니다. `--verbose` 사용 시 개별 저장소의 `Inspecting`, `Pulling`, 처리 결과가 `stderr`에 실시간 기록되며, 실패 메시지는 따옴표로 이스케이프됩니다. `stderr`를 파일이나 파이프로 보내면 `--verbose` 진행 상태는 일반 텍스트로 기록됩니다.
@@ -82,8 +82,8 @@ ANSI를 지원하는 터미널에 `stderr`가 연결되어 있으면 탐색 중�
 | 상태 | 의미 |
 | --- | --- |
 | `updated` | pull로 현재 브랜치의 `HEAD` 커밋이 바뀜 |
-| `up-to-date` | pull은 성공했지만 `HEAD` 커밋이 그대로임 (원격 추적 브랜치만 갱신된 경우 포함) |
-| `planned` | `--dry-run`에서 pull 대상으로 판정됨 (원격에 새 커밋이 있는지는 확인하지 않음) |
+| `unchanged` | pull은 성공했지만 `HEAD` 커밋이 그대로임 (원격 추적 브랜치만 갱신된 경우 포함) |
+| `would-pull` | `--dry-run`에서 pull 대상으로 판정됨 (원격에 새 커밋이 있는지는 확인하지 않음) |
 | `skipped` | 아래 사유로 pull하지 않음 |
 | `failed` | 탐색·검사·pull 실패 |
 
@@ -192,7 +192,7 @@ graph LR
   - 부수효과가 없는 순수 도메인 모델입니다.
   - `Discovery`: 디렉터리 탐색 상태 머신(`Exploring | Complete`). 한 레벨의 목록 결과를 모아 다음 탐색 단계를 계산합니다.
   - `Repository`: 저장소 상태와 업데이트 가능 여부(`classify`), 건너뛰기 사유 우선순위를 정의합니다.
-  - `Update`: `begin`이 경로와 실행 모드를 담은 검사 대기 상태를 만들거나 실패 결과를 확정합니다. 순수 전이 함수 `afterInspection`은 검사 대기 상태와 검사 결과를 받아 pull 대기 상태 또는 확정 결과를 반환합니다. `afterPull`은 pull 대기 상태와 pull 결과를 받아 최종 `Outcome`을 반환하며, `HEAD`가 바뀐 pull(`Advanced`)은 `Updated`로, 바뀌지 않은 pull(`Unchanged`)은 `UpToDate`로 구분합니다. 각 전이 함수가 요구하는 대기 상태가 다르므로 검사 전에 pull 결과를 전달하면 컴파일 오류가 발생합니다.
+  - `Update`: `begin`이 경로와 실행 모드를 담은 검사 대기 상태를 만들거나 실패 결과를 확정합니다. 순수 전이 함수 `afterInspection`은 검사 대기 상태와 검사 결과를 받아 pull 대기 상태 또는 확정 결과를 반환합니다. `afterPull`은 pull 대기 상태와 pull 결과를 받아 최종 `Outcome`을 반환하며, `HEAD`가 바뀐 pull(`Advanced`)은 `Updated`로, 바뀌지 않은 pull(`Unmoved`)은 `Unchanged`로 구분합니다. 각 전이 함수가 요구하는 대기 상태가 다르므로 검사 전에 pull 결과를 전달하면 컴파일 오류가 발생합니다.
   - `Outcome`: 경로별 결과를 집계하고(`summarize`), 배치에 실패가 있는지 판정합니다(`hasFailures`). CLI가 이 판정을 프로세스 종료 코드로 변환합니다.
 - **`packages/application` (`git-puller-application`)**
   - DCI(Data, Context, Interaction) 구조로 유스케이스를 조합합니다.

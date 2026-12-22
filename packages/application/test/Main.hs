@@ -112,8 +112,8 @@ performSpec = describe "Roles.perform" $
 startSpec :: Spec
 startSpec = describe "UpdateWorktrees.start" $ do
   it "plans eligible worktrees without pulling during a dry run" $ do
-    let linked = Outcome "/root/linked" Planned
-        primary = Outcome "/root/main" Planned
+    let linked = Outcome "/root/linked" WouldPull
+        primary = Outcome "/root/main" WouldPull
     run DryRun
       `shouldBe` ( [dirtyOutcome, linked, primary]
                  , discoverySteps

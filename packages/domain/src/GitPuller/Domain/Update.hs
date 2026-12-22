@@ -47,7 +47,7 @@ afterInspection (InspectionPending worktree mode) inspection = case inspection o
   Right Nested -> settle (Skipped Submodule)
   Right (Standalone shared state) -> case (classify state, mode) of
     (Ineligible reason, _) -> settle (Skipped reason)
-    (Eligible, DryRun)     -> settle Planned
+    (Eligible, DryRun)     -> settle WouldPull
     (Eligible, Apply)      -> Pending (PullPending worktree shared)
   where
     settle = Settled . Outcome worktree
@@ -61,5 +61,5 @@ commonDirectory (PullPending _ shared) = shared
 afterPull :: PullPending -> Either String PullResult -> Outcome
 afterPull pending result = Outcome (worktreeToPull pending) (either Failed pulled result)
   where
-    pulled Advanced  = Updated
-    pulled Unchanged = UpToDate
+    pulled Advanced = Updated
+    pulled Unmoved  = Unchanged

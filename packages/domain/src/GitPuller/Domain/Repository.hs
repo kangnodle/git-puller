@@ -34,7 +34,7 @@ data Inspection = Standalone FilePath State
                 | Nested
   deriving (Eq, Show)
 
-data PullResult = Advanced | Unchanged
+data PullResult = Advanced | Unmoved
   deriving (Eq, Show)
 
 classify :: State -> Eligibility

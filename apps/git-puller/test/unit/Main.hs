@@ -68,8 +68,8 @@ renderSpec = describe "Render" $ do
       `shouldBe` "\"\\x1B;\\x7F;\\x9F;\\x2028;\\x2029;\""
   it "renders each outcome status" $ do
     Render.outcome False (Outcome "a" Updated) `shouldBe` "updated \"a\""
-    Render.outcome False (Outcome "a" UpToDate) `shouldBe` "up-to-date \"a\""
-    Render.outcome False (Outcome "a" Planned) `shouldBe` "planned \"a\""
+    Render.outcome False (Outcome "a" Unchanged) `shouldBe` "unchanged \"a\""
+    Render.outcome False (Outcome "a" WouldPull) `shouldBe` "would-pull \"a\""
     Render.outcome False (Outcome "a" (Skipped DetachedHead))
       `shouldBe` "skipped \"a\" detached-head"
   it "quotes a failure diagnostic only when verbose" $ do
@@ -80,10 +80,10 @@ renderSpec = describe "Render" $ do
       [ Outcome "a" Updated
       , Outcome "b" (Failed "x")
       , Outcome "c" (Skipped Dirty)
-      , Outcome "d" UpToDate
-      , Outcome "e" UpToDate
+      , Outcome "d" Unchanged
+      , Outcome "e" Unchanged
       ]
-      `shouldBe` "Summary updated=1 up-to-date=2 planned=0 skipped=1 failed=1"
+      `shouldBe` "Summary updated=1 unchanged=2 would-pull=0 skipped=1 failed=1"
   it "draws a proportional progress bar" $ do
     Render.progress 0 0 `shouldBe` "[####################] 0/0 processed"
     Render.progress 1 4 `shouldBe` "[#####---------------] 1/4 processed"
@@ -91,7 +91,7 @@ renderSpec = describe "Render" $ do
 
 progressSpec :: Spec
 progressSpec = describe "Progress.observe" $ do
-  let planned = Outcome "a" Planned
+  let wouldPull = Outcome "a" WouldPull
   it "counts discovered repositories while surveying" $ do
     Progress.observe False Scanning Progress.initial
       `shouldBe` (Surveying 0, [Status (Surveying 0)])
@@ -101,7 +101,7 @@ progressSpec = describe "Progress.observe" $ do
     Progress.observe False (Processing 4) (Surveying 4)
       `shouldBe` (Working 0 4, [Status (Working 0 4)])
   it "advances the bar for each processed repository" $
-    Progress.observe False (Processed planned) (Working 1 4)
+    Progress.observe False (Processed wouldPull) (Working 1 4)
       `shouldBe` (Working 2 4, [Status (Working 2 4)])
   it "narrates steps and outcomes only when verbose" $ do
     Progress.observe False (Inspecting "a") (Working 0 1) `shouldBe` (Working 0 1, [])
@@ -109,7 +109,7 @@ progressSpec = describe "Progress.observe" $ do
       `shouldBe` (Working 0 1, [Line "Inspecting \"a\""])
     Progress.observe True (Pulling "a") (Working 0 1)
       `shouldBe` (Working 0 1, [Line "Pulling \"a\""])
-    Progress.observe True (Processed planned) (Working 0 1)
+    Progress.observe True (Processed wouldPull) (Working 0 1)
       `shouldBe` ( Working 1 1
-                 , [Line "planned \"a\"", Status (Working 1 1)]
+                 , [Line "would-pull \"a\"", Status (Working 1 1)]
                  )

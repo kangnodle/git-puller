@@ -57,23 +57,23 @@ repositorySpec = describe "Repository.classify" $ do
 
 outcomeSpec :: Spec
 outcomeSpec = describe "Outcome" $ do
-  let outcomes = [Outcome "a" Planned, Outcome "b" (Failed "error")]
+  let outcomes = [Outcome "a" WouldPull, Outcome "b" (Failed "error")]
   it "counts outcomes by status" $
     Outcome.summarize outcomes
-      `shouldBe` Summary {updated = 0, upToDate = 0, planned = 1, skipped = 0, failed = 1}
+      `shouldBe` Summary {updated = 0, unchanged = 0, wouldPull = 1, skipped = 0, failed = 1}
   it "counts every status" $
     Outcome.summarize
       [ Outcome "a" Updated
       , Outcome "b" (Skipped Dirty)
       , Outcome "c" Updated
-      , Outcome "d" UpToDate
+      , Outcome "d" Unchanged
       ]
-      `shouldBe` Summary {updated = 2, upToDate = 1, planned = 0, skipped = 1, failed = 0}
+      `shouldBe` Summary {updated = 2, unchanged = 1, wouldPull = 0, skipped = 1, failed = 0}
   it "identifies a batch with a failed outcome" $
     Outcome.hasFailures outcomes `shouldBe` True
   it "accepts a batch without failures" $ do
     Outcome.hasFailures [] `shouldBe` False
-    Outcome.hasFailures [Outcome "a" (Skipped Dirty), Outcome "b" UpToDate] `shouldBe` False
+    Outcome.hasFailures [Outcome "a" (Skipped Dirty), Outcome "b" Unchanged] `shouldBe` False
 
 updateSpec :: Spec
 updateSpec = describe "Update" $ do
@@ -92,7 +92,7 @@ updateSpec = describe "Update" $ do
     Update.begin Apply (Inaccessible "/a" "blocked")
       `shouldBe` Settled (Outcome "/a" (Failed "blocked"))
   it "plans an eligible repository during a dry run" $
-    inspect DryRun (standalone clean) `shouldBe` Settled (Outcome "/a" Planned)
+    inspect DryRun (standalone clean) `shouldBe` Settled (Outcome "/a" WouldPull)
   it "keeps the worktree path and its shared Git directory distinct when applying" $
     case inspect Apply (standalone clean) of
       Pending pull ->
@@ -111,7 +111,7 @@ updateSpec = describe "Update" $ do
   it "marks a pull that advanced the worktree as updated at its path" $
     pulled (Right Advanced) `shouldBe` Just (Outcome "/a" Updated)
   it "marks a pull that changed nothing as up to date at the worktree path" $
-    pulled (Right Unchanged) `shouldBe` Just (Outcome "/a" UpToDate)
+    pulled (Right Unmoved) `shouldBe` Just (Outcome "/a" Unchanged)
   it "marks a failed pull as failed at the worktree path" $
     pulled (Left "pull failed") `shouldBe` Just (Outcome "/a" (Failed "pull failed"))
 

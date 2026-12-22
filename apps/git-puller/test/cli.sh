@@ -68,7 +68,7 @@ test ! -s "$root/error"
 cp "$root/output" "$root/concurrent-output"
 expect_exit 0 env TERM=dumb "$cli" --jobs 1 --dry-run "$root/projects"
 diff -u "$root/output" "$root/concurrent-output"
-grep -q 'planned=2' "$root/output"
+grep -q 'would-pull=2' "$root/output"
 grep -q 'skipped=3' "$root/output"
 grep -q 'detached-head' "$root/output"
 grep -q 'no-upstream' "$root/output"
@@ -99,8 +99,8 @@ if { [ "$platform" = Linux ] || [ "$platform" = Darwin ]; } && command -v script
     grep -Fq $'\033[96m████\033[0m░░░░░░░░░░░░░░░░] 1/5 processed · 20%' "$root/terminal"
     grep -Fq '5/5 processed · 100%' "$root/terminal"
     grep -Fq $'\033[92mUpdated   \033[0m │     0' "$root/terminal"
-    grep -Fq $'\033[96mUp-to-date\033[0m │     0' "$root/terminal"
-    grep -Fq $'\033[94mPlanned   \033[0m │     2' "$root/terminal"
+    grep -Fq $'\033[96mUnchanged \033[0m │     0' "$root/terminal"
+    grep -Fq $'\033[94mWould-pull\033[0m │     2' "$root/terminal"
     grep -Fq $'\033[93mSkipped   \033[0m │     3' "$root/terminal"
     grep -Fq $'\033[91mFailed    \033[0m │     0' "$root/terminal"
     grep -Fq 'Total      │     5' "$root/terminal"
@@ -119,18 +119,18 @@ if { [ "$platform" = Linux ] || [ "$platform" = Darwin ]; } && command -v script
     TERM=xterm run_terminal sh -c 'exec "$1" --dry-run "$2" >"$3"' sh \
         "$cli" "$root/projects" "$root/redirected-output" >"$root/progress-only"
     grep -Fq $'\033[96m█' "$root/progress-only"
-    grep -Fxq 'Summary updated=0 up-to-date=0 planned=2 skipped=3 failed=0' "$root/redirected-output"
+    grep -Fxq 'Summary updated=0 unchanged=0 would-pull=2 skipped=3 failed=0' "$root/redirected-output"
     if LC_ALL=C grep -q "$(printf '\033')" "$root/redirected-output"; then
         exit 1
     fi
 
     TERM=xterm run_terminal sh -c 'exec "$1" --dry-run "$2" 2>"$3"' sh \
         "$cli" "$root/projects" "$root/redirected-error" >"$root/summary-only"
-    grep -Fq $'\033[94mPlanned   \033[0m │     2' "$root/summary-only"
+    grep -Fq $'\033[94mWould-pull\033[0m │     2' "$root/summary-only"
     test ! -s "$root/redirected-error"
 
     TERM=dumb run_terminal "$cli" --dry-run "$root/projects" >"$root/dumb-terminal"
-    grep -Fq 'Summary updated=0 up-to-date=0 planned=2 skipped=3 failed=0' "$root/dumb-terminal"
+    grep -Fq 'Summary updated=0 unchanged=0 would-pull=2 skipped=3 failed=0' "$root/dumb-terminal"
     if LC_ALL=C grep -q "$(printf '\033')" "$root/dumb-terminal"; then
         exit 1
     fi
@@ -140,8 +140,8 @@ expect_exit 0 env TERM=xterm "$cli" --verbose --dry-run "$root/projects"
 grep -Fxq 'Scanning: 5 repositories found' "$root/error"
 grep -Fxq '[####################] 5/5 processed' "$root/error"
 grep -Fq 'Inspecting ' "$root/error"
-grep -Fq 'planned ' "$root/error"
-test "$(head -n 1 "$root/output")" = 'Summary updated=0 up-to-date=0 planned=2 skipped=3 failed=0'
+grep -Fq 'would-pull ' "$root/error"
+test "$(head -n 1 "$root/output")" = 'Summary updated=0 unchanged=0 would-pull=2 skipped=3 failed=0'
 if LC_ALL=C grep -q "$(printf '\033')" "$root/error"; then
     exit 1
 fi
@@ -170,8 +170,8 @@ test "$(git -C "$root/projects/z clean" rev-parse HEAD)" = "$new_head"
 test "$(git -C "$root/projects/a-diverged" rev-parse HEAD)" = "$diverged_head"
 test "$(git -C "$root/projects/dirty" rev-parse HEAD)" = "$old_head"
 expect_exit 0 env TERM=dumb "$cli" "$root/projects/z clean"
-grep -Eq '^up-to-date ".*/z clean"$' "$root/output"
-grep -Fxq 'Summary updated=0 up-to-date=1 planned=0 skipped=0 failed=0' "$root/output"
+grep -Eq '^unchanged ".*/z clean"$' "$root/output"
+grep -Fxq 'Summary updated=0 unchanged=1 would-pull=0 skipped=0 failed=0' "$root/output"
 test "$(git -C "$root/projects/z clean" rev-parse HEAD)" = "$new_head"
 
 if [ -n "${REFERENCE_GIT_PULLER:-}" ]; then
@@ -205,7 +205,7 @@ git init -q -b main "$root/empty/"$'with\nnewline\a\033'
 mkdir -p "$root/empty/broken/.git"
 trace="$root/git-trace"
 expect_exit 1 env GIT_TRACE="$trace" GIT_DIR="$root/remote" GIT_WORK_TREE="$root" "$cli" --dry-run "$root/empty"
-grep -Fq 'Summary updated=0 up-to-date=0 planned=0 skipped=5 failed=1' "$root/output"
+grep -Fq 'Summary updated=0 unchanged=0 would-pull=0 skipped=5 failed=1' "$root/output"
 if grep -Fq '한글/' "$root/output"; then
     exit 1
 fi
