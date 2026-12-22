@@ -1,6 +1,6 @@
 cabal-version: 3.0
 name: git-puller-application
-version: 0.2.0
+version: 0.2.2
 synopsis: Update use case, interactions and roles for git-puller
 maintainer: mingyuchoo
 license: BSD-3-Clause

@@ -1,6 +1,6 @@
 cabal-version: 3.0
 name: git-puller
-version: 0.2.1
+version: 0.2.2
 synopsis: Fast-forward Git worktrees under a directory
 maintainer: mingyuchoo
 license: BSD-3-Clause
